@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>预约管理 - Demo</title>
+  <style>
+    :root{
+      --green:#0b7a4a;
+      --green-2:#1a8f5c;
+      --red:#d2413a;
+      --bg:#f4f6f8;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --card:#ffffff;
+      --line:#e5e7eb;
+      --transition: all 0.15s ease-out; /* 更快更丝滑的过渡 */
+      --shadow: 0 2px 8px rgba(0,0,0,.08);
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overscroll-behavior: contain; /* 防止滚动穿透 */
+    }
+    .phone{
+      max-width: 420px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: var(--bg);
+    }
+
+    /* Topbar */
+    .topbar{
+      position: sticky;
+      top:0;
+      z-index: 10;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      padding: 12px 12px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      transition: var(--transition);
+    }
+    .icon-btn{
+      border: 1px solid var(--line);
+      background:#fff;
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor:pointer;
+      font-size:14px;
+      transition: var(--transition);
+    }
+    .icon-btn:active{
+      background: var(--bg);
+    }
+    .title{
+      flex:1;
+      text-align:center;
+      font-weight:700;
+      font-size:16px;
+      padding-right: 38px;
+    }
+
+    /* Toolbar */
+    .toolbar{
+      display:flex;
+      gap:10px;
+      padding: 12px;
+    }
+    .home-btn{
+      background: var(--green);
+      color:#fff;
+      border:none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor:pointer;
+      font-weight:600;
+      min-width: 110px;
+      transition: var(--transition);
+    }
+    .home-btn:active{
+      background: var(--green-2);
+    }
+    .select{
+      flex:1;
+      border: 1px solid var(--line);
+      background:#fff;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size:14px;
+      color: var(--text);
+    }
+
+    /* Tabs */
+    .tabs{
+      display:flex;
+      background:#fff;
+      border-bottom: 1px solid var(--line);
+      padding: 0 12px;
+      gap: 18px;
+    }
+    .tab{
+      border:none;
+      background:transparent;
+      padding: 12px 4px;
+      font-size:15px;
+      color: var(--muted);
+      cursor:pointer;
+      position: relative;
+      font-weight:600;
+      transition: var(--transition);
+    }
+    .tab.active{ color: var(--green); }
+    .tab.active::after{
+      content:"";
+      position:absolute;
+      left:0; right:0; bottom:-1px;
+      height:3px;
+      background: var(--green);
+      border-radius: 2px 2px 0 0;
+    }
+
+    /* Filters */
+    .filters{
+      display:flex;
+      gap:10px;
+      padding: 12px;
+      align-items:center;
+    }
+    .date-btn{
+      background: var(--green);
+      color:#fff;
+      border:none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor:pointer;
+      font-weight:700;
+      min-width: 140px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      justify-content:center;
+      transition: var(--transition);
+    }
+    .date-btn:active{
+      background: var(--green-2);
+    }
+
+    /* List */
+    .list{
+      padding: 0 12px 18px;
+      display:flex;
+      flex-direction:column;
+      gap: 12px;
+    }
+    .card{
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 1px 0 rgba(0,0,0,.03);
+      transition: var(--transition);
+    }
+    .card.cancelled{
+      opacity: 0.7;
+      border-color: var(--red);
+    }
+    .card-hd{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .warn{
+      width: 22px; height: 22px;
+      border-radius: 999px;
+      display:grid; place-items:center;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-weight:800;
+      font-size: 14px;
+      flex: 0 0 auto;
+    }
+    .place{
+      margin:0;
+      font-size: 18px;
+      font-weight:800;
+      flex:1;
+    }
+    .badge{
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--green-2);
+      color: var(--green-2);
+      font-weight:700;
+      font-size:13px;
+      flex: 0 0 auto;
+      transition: var(--transition);
+    }
+    .badge.cancelled{
+      border-color: var(--red);
+      color: var(--red);
+    }
+    .meta{
+      display:flex;
+      flex-direction:column;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .code{
+      color:#b7791f;
+      font-weight:700;
+    }
+    .row{
+      display:flex;
+      align-items:center;
+      gap: 8px;
+      line-height: 1.35;
+    }
+    .row .k{
+      width: 18px;
+      text-align:center;
+      opacity:.75;
+      flex:0 0 auto;
+    }
+    .location{
+      color: var(--muted);
+      white-space: normal;
+      word-break: break-all;
+    }
+
+    .actions{
+      margin-top: 12px;
+      display:flex;
+      justify-content:flex-start;
+    }
+    .cancel{
+      border: 2px solid var(--red);
+      background:#fff;
+      color: var(--red);
+      border-radius: 10px;
+      padding: 8px 18px;
+      font-weight:800;
+      cursor:pointer;
+      transition: var(--transition);
+    }
+    .cancel:active{
+      background: var(--red);
+      color: #fff;
+    }
+    .cancel.disabled{
+      border-color: var(--muted);
+      color: var(--muted);
+      cursor: not-allowed;
+      background: var(--bg);
+    }
+    .empty{
+      padding: 18px;
+      text-align:center;
+      color: var(--muted);
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    /* ======= Form view (前置输入页) ======= */
+    .view{ display:none; }
+    .view.active{ display:block; }
+
+    .form-wrap{
+      padding: 12px;
+    }
+    .form-title{
+      font-weight:800;
+      margin: 6px 0 10px;
+      font-size: 16px;
+    }
+    .form-card{
+      background:#fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      margin-bottom: 12px;
+    }
+    .field label{
+      font-size: 13px;
+      color: var(--muted);
+      font-weight:700;
+    }
+    .input, .select-field{
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size:14px;
+      outline:none;
+      width: 100%;
+      transition: var(--transition);
+    }
+    .input:focus, .select-field:focus{
+      border-color: var(--green);
+      box-shadow: 0 0 0 2px rgba(11, 122, 74, 0.1);
+    }
+    
+    /* 优化日期选择器样式 */
+    .date-selector {
+      position: relative;
+    }
+    .date-display {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size:14px;
+      background:#fff;
+      cursor:pointer;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      position: relative;
+      z-index: 1;
+    }
+    .date-display:active {
+      background: var(--bg);
+    }
+    .date-display::after {
+      content: "📅";
+      font-size:16px;
+      color:var(--green);
+      transition: var(--transition);
+    }
+    /* 隐藏原生日期输入框但保留功能 */
+    #inDate {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      z-index: 2;
+      /* 优化点击区域 */
+      padding: 0;
+      margin: 0;
+    }
+    /* 修复日历弹窗层级 */
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    /* 自定义时间选择器样式 */
+    .time-selector {
+      position: relative;
+    }
+    .time-display {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size:14px;
+      background:#fff;
+      cursor:pointer;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+    .time-display:active {
+      background: var(--bg);
+    }
+    .time-display::after {
+      content: "▼";
+      font-size:10px;
+      color:var(--muted);
+      transition: var(--transition);
+    }
+    .time-display.open::after {
+      transform: rotate(180deg);
+    }
+    .time-options {
+      position:absolute;
+      top:100%;
+      left:0;
+      right:0;
+      background:#fff;
+      border:1px solid var(--line);
+      border-radius: 8px;
+      margin-top:4px;
+      max-height:200px;
+      overflow-y:auto;
+      z-index:100;
+      box-shadow:var(--shadow);
+      /* 优化滚动性能 */
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+    .time-options::-webkit-scrollbar {
+      width:4px;
+    }
+    .time-options::-webkit-scrollbar-thumb {
+      background:var(--muted);
+      border-radius:2px;
+    }
+    .time-option {
+      padding:10px 12px;
+      font-size:14px;
+      cursor:pointer;
+      transition:var(--transition);
+    }
+    .time-option:hover {
+      background:var(--bg);
+    }
+    .time-option.selected {
+      background: rgba(11, 122, 74, 0.1);
+      color:var(--green);
+      font-weight:600;
+    }
+
+    .grid2{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .primary-btn{
+      width: 100%;
+      background: var(--green);
+      color:#fff;
+      border:none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-weight:800;
+      cursor:pointer;
+      transition: var(--transition);
+    }
+    .primary-btn:active{
+      background: var(--green-2);
+    }
+    .hint{
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .error-tip {
+      color:var(--red);
+      font-size:12px;
+      margin-top:4px;
+      display:none;
+    }
+    .error-tip.show {
+      display:block;
+    }
+    /* 日期选择反馈 */
+    .date-feedback {
+      font-size:12px;
+      color:var(--green);
+      margin-top:4px;
+      display:none;
+    }
+    .date-feedback.show {
+      display:block;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="phone">
+    <!-- 顶部导航 -->
+    <header class="topbar">
+      <button class="icon-btn" id="btnBack">←</button>
+      <div class="title">中山大学体育场馆预订系统</div>
+    </header>
+
+    <!-- 工具栏 -->
+    <section class="toolbar">
+      <button class="home-btn" id="btnHome">返回</button>
+      <select class="select" id="selManage">
+        <option>预约管理</option>
+        <option>个人信息</option>
+        <option>帮助</option>
+      </select>
+    </section>
+
+    <!-- ====== 视图A：先输入（不要求像目标图）====== -->
+    <section id="viewForm" class="view active">
+      <div class="form-wrap">
+        <div class="form-title">新建预约（先填写，确认后进入列表页）</div>
+
+        <div class="form-card">
+          <!-- 场馆名称下拉 -->
+          <div class="field">
+            <label>场馆名称（卡片标题）</label>
+            <select class="select-field" id="inPlace">
+              <option value="">请选择场馆名称</option>
+              <option value="深圳校区游泳池">深圳校区游泳池</option>
+              <option value="深圳校区健身房" selected>深圳校区健身房</option>
+              <option value="深圳校区排球场">深圳校区排球场</option>
+            </select>
+          </div>
+
+          <!-- 优化后的日期选择器 -->
+          <div class="field">
+            <label>日期</label>
+            <div class="date-selector">
+              <div class="date-display" id="dateDisplay">${formatDateForDisplay(new Date())}</div>
+              <input class="input" id="inDate" type="date" />
+            </div>
+            <div class="date-feedback" id="dateFeedback">已选择：${formatDateForDisplay(new Date())}</div>
+          </div>
+
+          <!-- 自定义时间选择器 - 开始时间 -->
+          <div class="grid2">
+            <div class="field">
+              <label>开始时间</label>
+              <div class="time-selector" id="startTimeSelector">
+                <div class="time-display" id="startTimeDisplay">18:00</div>
+                <div class="time-options" id="startTimeOptions" style="display:none;"></div>
+              </div>
+              <div class="error-tip" id="timeErrorTip">结束时间必须晚于开始时间</div>
+            </div>
+            <!-- 自定义时间选择器 - 结束时间 -->
+            <div class="field">
+              <label>结束时间</label>
+              <div class="time-selector" id="endTimeSelector">
+                <div class="time-display" id="endTimeDisplay">20:00</div>
+                <div class="time-options" id="endTimeOptions" style="display:none;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 地址下拉选择框 -->
+          <div class="field">
+            <label>地点（截图里的📍那行）</label>
+            <select class="select-field" id="inLocation">
+              <option value="">请选择场馆</option>
+              <option value="深圳校区游泳池">深圳校区游泳池</option>
+              <option value="深圳校区健身房">深圳校区健身房</option>
+              <option value="深圳校区排球场" selected>深圳校区排球场</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>费用（可选）</label>
+            <input class="input" id="inPrice" type="number" min="0" value="5" />
+          </div>
+
+          <button class="primary-btn" id="btnCreate">确认进入目标界面</button>
+
+          <div class="hint">
+            说明：进入列表页后，不会出现任何“编辑按钮”。你想改内容，就回到这里重新创建（或你后续再做“修改预约”功能时再加真实流程）。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== 视图B：目标列表页（尽量像截图）====== -->
+    <section id="viewList" class="view">
+      <!-- Tabs -->
+      <nav class="tabs" role="tablist" aria-label="预约导航">
+        <button class="tab active" data-tab="bookings" role="tab">我的预约</button>
+        <button class="tab" data-tab="invites" role="tab">我的邀请</button>
+        <button class="tab" data-tab="queue" role="tab">我的排队</button>
+      </nav>
+
+      <!-- 筛选 -->
+      <section class="filters">
+        <button class="date-btn" id="btnDate">📅 预约日期</button>
+        <select class="select" id="selStatus" style="max-width: 170px;">
+          <option value="all">状态：全部</option>
+          <option value="已预约" selected>状态：已预约</option>
+          <option value="已取消">状态：已取消</option>
+        </select>
+      </section>
+
+      <!-- 列表 -->
+      <main class="list" id="list"></main>
+    </section>
+  </div>
+
+  <script>
+    // ====== 全局数据 ======
+    let bookings = [
+      {
+        id: "RB-EJ866EQ040",
+        place: "深圳校区健身房",
+        status: "已预约",
+        price: 5,
+        dateCN: "2025年12月27日",
+        time: "18:00 - 20:00",
+        location: "深圳校区健身房-场地1"
+      },
+      {
+        id: "RB-ZFYRI16X5E",
+        place: "深圳校区健身房",
+        status: "已预约",
+        price: 5,
+        dateCN: "2025年12月26日",
+        time: "14:00 - 16:00",
+        location: "深圳校区健身房-场地1"
+      }
+    ];
+
+    // 时间选择器配置
+    const TIME_STEP = 30; // 时间步长（分钟）
+    const START_HOUR = 8; // 开始时间 8:00
+    const END_HOUR = 22;  // 结束时间 22:00
+    let selectedStartTime = "18:00";
+    let selectedEndTime = "20:00";
+    let activeTimeSelector = null;
+
+    // DOM 元素
+    const $viewForm = document.querySelector("#viewForm");
+    const $viewList = document.querySelector("#viewList");
+    const $list = document.querySelector("#list");
+    const $selStatus = document.querySelector("#selStatus");
+    const $tabs = document.querySelectorAll(".tab");
+    const $inPlace = document.querySelector("#inPlace");
+    const $inDate = document.querySelector("#inDate");
+    const $dateDisplay = document.querySelector("#dateDisplay");
+    const $dateFeedback = document.querySelector("#dateFeedback");
+    const $inLocation = document.querySelector("#inLocation");
+    const $inPrice = document.querySelector("#inPrice");
+    const $btnCreate = document.querySelector("#btnCreate");
+    const $timeErrorTip = document.querySelector("#timeErrorTip");
+    
+    // 时间选择器 DOM
+    const $startTimeDisplay = document.querySelector("#startTimeDisplay");
+    const $startTimeOptions = document.querySelector("#startTimeOptions");
+    const $endTimeDisplay = document.querySelector("#endTimeDisplay");
+    const $endTimeOptions = document.querySelector("#endTimeOptions");
+
+    // 初始化日期
+    const today = new Date();
+    $inDate.value = today.toISOString().slice(0,10);
+    updateDateDisplay(today);
+    let currentTab = "bookings";
+
+    // ====== 日期选择器优化逻辑 ======
+    // 格式化日期显示（2025-12-25 → 2025年12月25日）
+    function formatDateForDisplay(date) {
+      const year = date.getFullYear();
+      const month = date.getMonth() + 1;
+      const day = date.getDate();
+      return `${year}年${month}月${day}日`;
+    }
+
+    // 更新日期显示和反馈
+    function updateDateDisplay(date) {
+      const displayText = formatDateForDisplay(date);
+      $dateDisplay.textContent = displayText;
+      $dateFeedback.textContent = `已选择：${displayText}`;
+      $dateFeedback.classList.add('show');
+      
+      // 3秒后隐藏反馈提示
+      setTimeout(() => {
+        $dateFeedback.classList.remove('show');
+      }, 3000);
+    }
+
+    // 监听日期选择变化
+    $inDate.addEventListener('change', function() {
+      if (this.value) {
+        const selectedDate = new Date(this.value);
+        updateDateDisplay(selectedDate);
+      }
+    });
+
+    // 优化日期点击体验（防止误触）
+    $dateDisplay.addEventListener('click', function(e) {
+      e.preventDefault();
+      $inDate.focus();
+      $inDate.click(); // 主动触发日历弹窗
+    });
+
+    // ====== 时间选择器核心逻辑 ======
+    // 生成时间选项（8:00 - 22:00，30分钟步长）
+    function generateTimeOptions() {
+      const options = [];
+      for (let hour = START_HOUR; hour <= END_HOUR; hour++) {
+        for (let minute = 0; minute < 60; minute += TIME_STEP) {
+          const h = hour.toString().padStart(2, '0');
+          const m = minute.toString().padStart(2, '0');
+          options.push(`${h}:${m}`);
+        }
+      }
+      return options;
+    }
+
+    // 渲染时间选项
+    function renderTimeOptions(container, selectedValue) {
+      const options = generateTimeOptions();
+      container.innerHTML = '';
+      
+      options.forEach(time => {
+        const option = document.createElement('div');
+        option.className = `time-option ${time === selectedValue ? 'selected' : ''}`;
+        option.textContent = time;
+        option.dataset.time = time;
+        
+        // 点击选择时间（无延迟）
+        option.addEventListener('click', () => {
+          if (container === $startTimeOptions) {
+            selectedStartTime = time;
+            $startTimeDisplay.textContent = time;
+          } else {
+            selectedEndTime = time;
+            $endTimeDisplay.textContent = time;
+          }
+          hideAllTimeOptions();
+          validateTime(); // 校验时间合法性
+        });
+        
+        container.appendChild(option);
+      });
+    }
+
+    // 显示时间选项
+    function showTimeOptions(container, displayEl) {
+      hideAllTimeOptions();
+      activeTimeSelector = container;
+      container.style.display = 'block';
+      displayEl.classList.add('open');
+      // 预渲染选项（避免首次点击卡顿）
+      renderTimeOptions(container, 
+        container === $startTimeOptions ? selectedStartTime : selectedEndTime
+      );
+      // 滚动到选中项（丝滑定位）
+      const selected = container.querySelector('.selected');
+      if (selected) {
+        selected.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    // 隐藏所有时间选项
+    function hideAllTimeOptions() {
+      $startTimeOptions.style.display = 'none';
+      $endTimeOptions.style.display = 'none';
+      $startTimeDisplay.classList.remove('open');
+      $endTimeDisplay.classList.remove('open');
+      activeTimeSelector = null;
+    }
+
+    // 时间合法性校验
+    function validateTime() {
+      const [startH, startM] = selectedStartTime.split(':').map(Number);
+      const [endH, endM] = selectedEndTime.split(':').map(Number);
+      const startTotal = startH * 60 + startM;
+      const endTotal = endH * 60 + endM;
+      
+      const isValid = endTotal > startTotal;
+      $timeErrorTip.classList.toggle('show', !isValid);
+      return isValid;
+    }
+
+    // 点击空白处隐藏时间选项
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.time-selector') && activeTimeSelector) {
+        hideAllTimeOptions();
+      }
+    });
+
+    // 初始化时间选择器
+    function initTimeSelectors() {
+      // 开始时间选择器
+      $startTimeDisplay.addEventListener('click', () => {
+        showTimeOptions($startTimeOptions, $startTimeDisplay);
+      });
+      
+      // 结束时间选择器
+      $endTimeDisplay.addEventListener('click', () => {
+        showTimeOptions($endTimeOptions, $endTimeDisplay);
+      });
+      
+      // 预渲染选项（避免首次点击卡顿）
+      renderTimeOptions($startTimeOptions, selectedStartTime);
+      renderTimeOptions($endTimeOptions, selectedEndTime);
+    }
+
+    // ====== 页面核心逻辑 ======
+    function showView(name) {
+      $viewForm.classList.remove("active");
+      $viewList.classList.remove("active");
+      if (name === "form") $viewForm.classList.add("active");
+      if (name === "list") $viewList.classList.add("active");
+    }
+
+    function renderList() {
+      $list.innerHTML = "";
+
+      if (currentTab !== "bookings") {
+        $list.innerHTML = `<div class="empty">Demo 只展示「我的预约」。</div>`;
+        return;
+      }
+
+      const statusFilter = $selStatus.value;
+      const rows = bookings.filter(b => {
+        if (statusFilter === "all") return true;
+        return b.status === statusFilter;
+      });
+
+      if (rows.length === 0) {
+        $list.innerHTML = `<div class="empty">没有符合条件的预约。</div>`;
+        return;
+      }
+
+      for (const item of rows) {
+        const card = document.createElement("article");
+        card.className = `card ${item.status === '已取消' ? 'cancelled' : ''}`;
+        card.innerHTML = `
+          <div class="card-hd">
+            <span class="warn">!</span>
+            <h3 class="place">${escapeHtml(item.place)}</h3>
+            <span class="badge ${item.status === '已取消' ? 'cancelled' : ''}">${escapeHtml(item.status)}</span>
+          </div>
+
+          <div class="meta">
+            <div class="code">#${escapeHtml(item.id)} 运动时 ¥${escapeHtml(item.price)}</div>
+
+            <div class="row">
+              <span class="k">📅</span>
+              <span>${escapeHtml(item.dateCN)}</span>
+              <span class="k">🕒</span>
+              <span>${escapeHtml(item.time)}</span>
+            </div>
+
+            <div class="row">
+              <span class="k">📍</span>
+              <span class="location">${escapeHtml(item.location)}</span>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="cancel ${item.status === '已取消' ? 'disabled' : ''}" 
+                    data-action="cancel-booking" 
+                    data-id="${escapeAttr(item.id)}"
+                    ${item.status === '已取消' ? 'disabled' : ''}>
+              取消
+            </button>
+          </div>
+        `;
+        $list.appendChild(card);
+      }
+    }
+
+    // 创建预约
+    $btnCreate.addEventListener("click", () => {
+      const place = $inPlace.value.trim();
+      const date = $inDate.value.trim();
+      const location = $inLocation.value.trim();
+      const price = Number($inPrice.value);
+
+      // 校验必填项
+      if (!place || !date || !location) {
+        alert("请把场馆名称、日期、地点都选择完整！");
+        return;
+      }
+      
+      // 校验时间合法性
+      if (!validateTime()) {
+        $timeErrorTip.classList.add('show');
+        return;
+      }
+
+      if (Number.isNaN(price) || price < 0) {
+        alert("费用必须是 >= 0 的数字。");
+        return;
+      }
+
+      const newItem = {
+        id: genBookingId(),
+        place,
+        status: "已预约",
+        price,
+        dateCN: formatDateCN(date),
+        time: `${selectedStartTime} - ${selectedEndTime}`,
+        location
+      };
+
+      bookings.unshift(newItem);
+      showView("list");
+      renderList();
+    });
+
+    // 取消预约
+    $list.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action='cancel-booking']");
+      if (!btn || btn.classList.contains('disabled')) return;
+
+      const id = btn.dataset.id;
+      bookings = bookings.map(b => {
+        if (b.id === id) return { ...b, status: "已取消" };
+        return b;
+      });
+      renderList();
+    });
+
+    // 状态筛选
+    $selStatus.addEventListener("change", renderList);
+
+    // 标签切换
+    $tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        $tabs.forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        currentTab = tab.dataset.tab;
+        renderList();
+      });
+    });
+
+    // 顶部按钮
+    document.querySelector("#btnBack").addEventListener("click", () => showView("form"));
+    document.querySelector("#btnHome").addEventListener("click", () => showView("form"));
+    document.querySelector("#btnDate").addEventListener("click", () => alert("预约日期筛选（Demo 未实现）"));
+
+    // 工具函数
+    function formatDateCN(yyyy_mm_dd) {
+      const [y, m, d] = yyyy_mm_dd.split("-");
+      return `${y}年${Number(m)}月${Number(d)}日`;
+    }
+
+    function genBookingId() {
+      const validChars = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+      const prefix = 'RB-';
+      let randomStr = '';
+      const timestampPart = Date.now().toString().slice(-6);
+      const randomPart = Math.random().toString(36).slice(2, 7);
+      const mixStr = (timestampPart + randomPart).padEnd(11, '0');
+      
+      for (let i = 0; i < 11; i++) {
+        const charCode = mixStr.charCodeAt(i) % validChars.length;
+        randomStr += validChars[charCode];
+      }
+      return prefix + randomStr;
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function escapeAttr(s) {
+      return escapeHtml(s).replaceAll("\n", " ");
+    }
+
+    // 初始化
+    initTimeSelectors();
+    showView("form");
+  </script>
+</body>
+</html>
